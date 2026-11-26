@@ -104,6 +104,7 @@ class USBWebCam : public camera::Camera {
   void set_drop_size(uint32_t drop_size);
   void set_frame_buffer_size(uint32_t frame_buffer_size);
   void set_idle_update_interval(uint32_t idle_update_interval);
+  void set_usb_peripheral_map(uint32_t map) { usb_peripheral_map_ = map; }
   /* -- camera controls */
   void set_processing_unit_id(uint8_t id) { processing_unit_id_ = id; }
   uint8_t get_processing_unit_id() const { return processing_unit_id_; }
@@ -158,6 +159,7 @@ class USBWebCam : public camera::Camera {
   uint16_t current_width_{0};
   uint16_t current_height_{0};
   uint8_t processing_unit_id_{2};
+  uint32_t usb_peripheral_map_{0};  // 0 = default USB peripheral, BIT1 = P4 Full-Speed OTG
   uint32_t pu_controls_bitmap_{0xFFFFFFFF};  // all supported until parsed
   USBWebCamButton *stream_button_{nullptr};
   USBWebCamSelect *mode_select_{nullptr};

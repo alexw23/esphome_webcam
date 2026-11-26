@@ -47,6 +47,10 @@ CONF_DROP_FRAME_SIZE = "drop_frame_size"
 CONF_FRAME_BUFFER_SIZE = "frame_buffer_size"
 
 CONF_PROCESSING_UNIT_ID = "processing_unit_id"
+CONF_USB_PORT = "usb_port"
+
+# usb_host_config_t.peripheral_map values (ESP-IDF 5.5+); full_speed = P4 FS OTG on GPIO26 (D-) / GPIO27 (D+)
+USB_PORTS = {"default": 0, "high_speed": 0, "full_speed": 1 << 1}
 
 # stream trigger
 CONF_ON_STREAM_START = "on_stream_start"
@@ -65,6 +69,7 @@ CONFIG_SCHEMA = cv.ENTITY_BASE_SCHEMA.extend(
             cv.int_range(min=10240, max=2097152)
         ),
         cv.Optional(CONF_PROCESSING_UNIT_ID, default=2): cv.int_range(min=1, max=255),
+        cv.Optional(CONF_USB_PORT, default="default"): cv.one_of(*USB_PORTS, lower=True),
         cv.Optional(CONF_ON_STREAM_START): automation.validate_automation(
             {
                 cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(
@@ -100,6 +105,7 @@ async def to_code(config):
     cg.add(var.set_drop_size(config[CONF_DROP_FRAME_SIZE]))
     cg.add(var.set_frame_buffer_size(config[CONF_FRAME_BUFFER_SIZE]))
     cg.add(var.set_processing_unit_id(config[CONF_PROCESSING_UNIT_ID]))
+    cg.add(var.set_usb_peripheral_map(USB_PORTS[config[CONF_USB_PORT]]))
 
     parent_id = config[CONF_ID].id
     for ctrl_name, setter, selector_id in [

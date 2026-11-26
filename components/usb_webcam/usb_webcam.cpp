@@ -10,6 +10,7 @@
 // forward-declare the private UVC control transfer API
 extern "C" esp_err_t uvc_host_usb_ctrl(uvc_host_stream_hdl_t stream_hdl, uint8_t bmRequestType, uint8_t bRequest, uint16_t wValue, uint16_t wIndex, uint16_t wLength, uint8_t *data);
 #include "esp_timer.h"
+#include "esp_idf_version.h"
 #ifdef CONFIG_ESP32_S3_USB_OTG
 #include "bsp/esp-bsp.h"
 #endif
@@ -111,18 +112,26 @@ static void stream_callback(const uvc_host_stream_event_data_t *event, void *use
     }
 }
 
-esp_err_t usb_host_drivers_install() {
+// peripheral_map: 0 = default (High-Speed on the ESP32-P4), BIT1 = Full-Speed OTG (P4: GPIO26 D-, GPIO27 D+)
+esp_err_t usb_host_drivers_install(unsigned peripheral_map) {
 #ifdef CONFIG_ESP32_S3_USB_OTG
   bsp_usb_mode_select_host();
   bsp_usb_host_power_mode(BSP_USB_HOST_POWER_MODE_USB_DEV, true);
 #endif
   memset(&s_fb, 0, sizeof(camera_fb_t));
 
-  ESP_LOGI(TAG, "Installing USB Host");
-  const usb_host_config_t host_config = {
+  ESP_LOGI(TAG, "Installing USB Host (peripheral_map=0x%x)", peripheral_map);
+  usb_host_config_t host_config = {
       .skip_phy_setup = false,
       .intr_flags = 0,
   };
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
+  host_config.peripheral_map = peripheral_map;
+#else
+  if (peripheral_map != 0) {
+    ESP_LOGW(TAG, "usb_port needs ESP-IDF 5.5 or later; using the default USB peripheral");
+  }
+#endif
   esp_err_t err = usb_host_install(&host_config);
   if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
       ESP_LOGE(TAG, "usb_host_install failed: %s", esp_err_to_name(err));
@@ -300,7 +309,7 @@ void USBWebCam::setup() {
   esp_log_level_set("HCD DWC", ESP_LOG_VERBOSE);
   esp_log_level_set("USB HOST", ESP_LOG_VERBOSE);
 
-  esp_err_t err = usb_host_drivers_install();
+  esp_err_t err = usb_host_drivers_install(this->usb_peripheral_map_);
   if (err != ESP_OK) {
     ESP_LOGE(TAG, "USB driver install failed: %s", esp_err_to_name(err));
     this->init_error_ = err;
